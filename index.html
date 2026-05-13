@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Daily Work Tracker</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --border: #e1e5eb;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --danger: #dc2626;
+    --warn-bg: #fef3c7;
+    --warn-text: #92400e;
+    --warn-border: #fcd34d;
+    --done-bg: #d1fae5;
+    --done-text: #065f46;
+    --done-border: #6ee7b7;
+    --todo-bg: #e0e7ff;
+    --todo-text: #3730a3;
+    --todo-border: #a5b4fc;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 24px;
+    line-height: 1.5;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  h1 { margin: 0; font-size: 24px; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 { margin: 0 0 16px; font-size: 18px; }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  @media (max-width: 640px) {
+    .grid-3 { grid-template-columns: 1fr; }
+  }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  input[type="date"], input[type="time"], input[type="text"], textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 14px;
+    font-family: inherit;
+    background: white;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+  button {
+    padding: 9px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: white;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button:hover { background: #f9fafb; }
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-danger { color: var(--danger); }
+  .btn-danger:hover { background: #fef2f2; }
+  .form-actions {
+    margin-top: 16px;
+    display: flex;
+    gap: 8px;
+  }
+  .filter-bar {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+  .filter-bar > div { flex: 1; min-width: 160px; }
+  .entries-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .entry {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .entry-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .entry-date { font-size: 16px; font-weight: 600; }
+  .entry-times { color: var(--muted); font-size: 14px; }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 6px;
+  }
+  .badge-todo { background: var(--todo-bg); color: var(--todo-text); }
+  .badge-done { background: var(--done-bg); color: var(--done-text); }
+  .badge-pending { background: var(--warn-bg); color: var(--warn-text); }
+  .badge-total { background: #dbeafe; color: var(--primary); margin-left: 8px; }
+
+  /* Add-task row */
+  .add-task-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .add-task-row input { flex: 1; }
+
+  /* Three task columns in the form */
+  .task-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+  @media (max-width: 800px) {
+    .task-board { grid-template-columns: 1fr; }
+  }
+  .task-col {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fafbfc;
+    padding: 12px;
+    min-height: 100px;
+  }
+  .task-col-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .task-col-header .count {
+    background: white;
+    border: 1px solid var(--border);
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .col-todo .task-col-header { color: var(--todo-text); }
+  .col-todo { border-left: 3px solid var(--todo-border); }
+  .col-done .task-col-header { color: var(--done-text); }
+  .col-done { border-left: 3px solid var(--done-border); }
+  .col-pending .task-col-header { color: var(--warn-text); }
+  .col-pending { border-left: 3px solid var(--warn-border); }
+
+  .task-item {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    font-size: 14px;
+  }
+  .task-item-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .task-text { flex: 1; word-break: break-word; }
+  .task-text.done { text-decoration: line-through; color: var(--muted); }
+  .task-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .task-actions button {
+    padding: 3px 8px;
+    font-size: 13px;
+    line-height: 1;
+    border-radius: 4px;
+    min-width: 28px;
+  }
+  .btn-done { background: var(--done-bg); color: var(--done-text); border-color: var(--done-border); }
+  .btn-done:hover { background: #a7f3d0; }
+  .btn-pending { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+  .btn-pending:hover { background: #fde68a; }
+  .btn-todo { background: var(--todo-bg); color: var(--todo-text); border-color: var(--todo-border); }
+  .btn-todo:hover { background: #c7d2fe; }
+  .pending-note {
+    margin-top: 6px;
+    width: 100%;
+    padding: 5px 8px;
+    font-size: 13px;
+    border: 1px dashed var(--warn-border);
+    background: #fffbeb;
+    border-radius: 4px;
+  }
+  .col-empty {
+    color: var(--muted);
+    font-size: 13px;
+    font-style: italic;
+    text-align: center;
+    padding: 14px 4px;
+  }
+
+  /* Display entries */
+  .task-section { margin-top: 12px; }
+  .task-section h4 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+  }
+  .task-list {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 14px;
+  }
+  .task-list li { margin-bottom: 3px; }
+  .task-list .note {
+    color: var(--warn-text);
+    font-size: 13px;
+    font-style: italic;
+    margin-left: 6px;
+  }
+  .entry-actions {
+    margin-top: 14px;
+    display: flex;
+    gap: 6px;
+  }
+  .entry-actions button { font-size: 13px; padding: 6px 10px; }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px 20px;
+  }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+  .status-bar {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+  .status-item { display: flex; align-items: center; gap: 8px; }
+  .status-item.subtle { color: var(--muted); margin-left: auto; }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #9ca3af;
+    display: inline-block;
+  }
+  .status-dot.on { background: #10b981; }
+  .status-bar button {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .summary-bar {
+    display: flex;
+    gap: 16px;
+    padding: 12px 16px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+  .summary-bar strong { color: var(--primary); }
+
+  @media print {
+    body { background: white; padding: 0; }
+    .no-print { display: none !important; }
+    .entry { break-inside: avoid; box-shadow: none; }
+    header { margin-bottom: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Daily Work Tracker</h1>
+      <div class="subtitle">Add tasks, mark them done or pending as the day goes.</div>
+    </div>
+    <div class="toolbar no-print">
+      <button onclick="window.print()">Print / Save PDF</button>
+      <button onclick="exportData()">Export</button>
+      <button onclick="document.getElementById('importFile').click()">Import</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)" />
+    </div>
+  </header>
+
+  <div class="status-bar no-print">
+    <div id="backupStatus" class="status-item"></div>
+    <div id="storageInfo" class="status-item subtle"></div>
+  </div>
+
+  <div class="card no-print">
+    <h2 id="formTitle">Add Today's Entry</h2>
+    <form id="entryForm" onsubmit="saveEntry(event)">
+      <input type="hidden" id="entryId" />
+      <div class="grid-3">
+        <div>
+          <label for="date">Date</label>
+          <input type="date" id="date" required />
+        </div>
+        <div>
+          <label for="checkin">Check-in</label>
+          <input type="time" id="checkin" oninput="updateTotalTime()" />
+        </div>
+        <div>
+          <label for="checkout">Check-out</label>
+          <input type="time" id="checkout" oninput="updateTotalTime()" />
+        </div>
+      </div>
+      <div id="totalTimeRow" style="margin-top:10px;font-size:14px;color:var(--muted);display:none;">
+        Total time worked: <strong id="totalTimeValue" style="color:var(--primary);"></strong>
+      </div>
+
+      <div class="add-task-row">
+        <input type="text" id="newTaskInput" placeholder="Add a task for the day and press Enter..." onkeydown="if(event.key==='Enter'){event.preventDefault();addTask();}" />
+        <button type="button" class="btn-primary" onclick="addTask()">Add Task</button>
+      </div>
+
+      <div class="task-board">
+        <div class="task-col col-todo">
+          <div class="task-col-header">
+            <span>To-do</span>
+            <span class="count" id="countTodo">0</span>
+          </div>
+          <div id="listTodo"></div>
+        </div>
+        <div class="task-col col-done">
+          <div class="task-col-header">
+            <span>Completed</span>
+            <span class="count" id="countDone">0</span>
+          </div>
+          <div id="listDone"></div>
+        </div>
+        <div class="task-col col-pending">
+          <div class="task-col-header">
+            <span>Pending</span>
+            <span class="count" id="countPending">0</span>
+          </div>
+          <div id="listPending"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label for="notes">Notes (optional)</label>
+        <input type="text" id="notes" placeholder="Any extra notes for the day..." />
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-primary">Save Entry</button>
+        <button type="button" onclick="resetForm()">Clear</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card no-print">
+    <h2>Filter</h2>
+    <div class="filter-bar">
+      <div>
+        <label for="filterFrom">From</label>
+        <input type="date" id="filterFrom" onchange="render()" />
+      </div>
+      <div>
+        <label for="filterTo">To</label>
+        <input type="date" id="filterTo" onchange="render()" />
+      </div>
+      <div>
+        <label for="filterText">Search text</label>
+        <input type="text" id="filterText" placeholder="Search tasks..." oninput="render()" />
+      </div>
+      <button onclick="clearFilters()">Clear</button>
+      <button onclick="setToday()">Today only</button>
+    </div>
+  </div>
+
+  <div class="entries-header">
+    <h2 style="margin:0">Entries</h2>
+    <div id="entryCount" class="subtitle"></div>
+  </div>
+
+  <div id="summary" class="summary-bar" style="display:none"></div>
+
+  <div id="entries"></div>
+</div>
+
+<script>
+const STORAGE_KEY = 'dailyWorkTracker_v1';
+const HANDLE_DB = 'dailyWorkTrackerDB';
+const HANDLE_STORE = 'handles';
+const HANDLE_KEY = 'backupFile';
+
+let currentTasks = [];
+let backupHandle = null;
+let lastBackupTime = null;
+
+function loadEntries() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    return raw.map(migrateEntry);
+  } catch {
+    return [];
+  }
+}
+
+function migrateEntry(e) {
+  if (e.tasks && Array.isArray(e.tasks)) return e;
+  const tasks = [];
+  (e.completed || '').split('\n').map(s => s.trim()).filter(Boolean).forEach(text => {
+    tasks.push({ id: uid(), text, status: 'done', pendingNote: '' });
+  });
+  (e.pending || '').split('\n').map(s => s.trim()).filter(Boolean).forEach(text => {
+    tasks.push({ id: uid(), text, status: 'pending', pendingNote: '' });
+  });
+  return {
+    id: e.id,
+    date: e.date,
+    checkin: e.checkin,
+    checkout: e.checkout,
+    notes: e.notes || '',
+    tasks,
+  };
+}
+
+function saveAll(entries) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function todayStr() {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+function formatDate(s) {
+  if (!s) return '';
+  const d = new Date(s + 'T00:00:00');
+  return d.toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function formatTime(t) {
+  if (!t) return '—';
+  const [h, m] = t.split(':');
+  const d = new Date();
+  d.setHours(+h, +m);
+  return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}
+
+function computeMinutes(ci, co) {
+  if (!ci || !co) return null;
+  const [h1, m1] = ci.split(':').map(Number);
+  const [h2, m2] = co.split(':').map(Number);
+  let mins = (h2 * 60 + m2) - (h1 * 60 + m1);
+  if (mins < 0) mins += 24 * 60;
+  return mins;
+}
+
+function formatDuration(mins) {
+  if (mins === null || mins === undefined) return '';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+function updateTotalTime() {
+  const ci = document.getElementById('checkin').value;
+  const co = document.getElementById('checkout').value;
+  const mins = computeMinutes(ci, co);
+  const row = document.getElementById('totalTimeRow');
+  const val = document.getElementById('totalTimeValue');
+  if (mins === null) {
+    row.style.display = 'none';
+  } else {
+    row.style.display = '';
+    val.textContent = formatDuration(mins);
+  }
+}
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+/* ---------- Storage info ---------- */
+
+function formatBytes(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+function updateStorageInfo() {
+  const raw = localStorage.getItem(STORAGE_KEY) || '';
+  const bytes = new Blob([raw]).size;
+  const entries = loadEntries().length;
+  const avg = entries > 0 ? bytes / entries : 0;
+  const yearsRoom = avg > 0 ? Math.floor((5 * 1024 * 1024) / (avg * 365)) : 99;
+  const el = document.getElementById('storageInfo');
+  if (!el) return;
+  el.innerHTML = `Storage: <strong>${formatBytes(bytes)}</strong> used${entries > 0 ? ` &middot; room for ~${yearsRoom}+ years of daily entries` : ''}`;
+}
+
+/* ---------- File backup (auto-sync) ---------- */
+
+function openHandleDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(HANDLE_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(HANDLE_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGet(key) {
+  const db = await openHandleDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(HANDLE_STORE, 'readonly');
+    const req = tx.objectStore(HANDLE_STORE).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbSet(key, val) {
+  const db = await openHandleDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(HANDLE_STORE, 'readwrite');
+    tx.objectStore(HANDLE_STORE).put(val, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function idbDel(key) {
+  const db = await openHandleDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(HANDLE_STORE, 'readwrite');
+    tx.objectStore(HANDLE_STORE).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function connectBackupFile() {
+  if (!window.showSaveFilePicker) {
+    alert('Auto-sync to a file requires Chrome or Edge. Use Export instead in this browser.');
+    return;
+  }
+  try {
+    const handle = await window.showSaveFilePicker({
+      suggestedName: 'work-tracker-data.json',
+      types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }],
+    });
+    await idbSet(HANDLE_KEY, handle);
+    backupHandle = handle;
+    await writeToBackup(true);
+    updateBackupStatus();
+  } catch (e) {
+    if (e.name !== 'AbortError') alert('Could not connect file: ' + e.message);
+  }
+}
+
+async function disconnectBackup() {
+  await idbDel(HANDLE_KEY);
+  backupHandle = null;
+  lastBackupTime = null;
+  updateBackupStatus();
+}
+
+async function ensurePermission(handle, interactive) {
+  const opts = { mode: 'readwrite' };
+  let perm = await handle.queryPermission(opts);
+  if (perm === 'granted') return true;
+  if (!interactive) return false;
+  perm = await handle.requestPermission(opts);
+  return perm === 'granted';
+}
+
+async function writeToBackup(interactive = false) {
+  if (!backupHandle) return;
+  try {
+    const ok = await ensurePermission(backupHandle, interactive);
+    if (!ok) {
+      updateBackupStatus('permission-needed');
+      return;
+    }
+    const writable = await backupHandle.createWritable();
+    await writable.write(JSON.stringify(loadEntries(), null, 2));
+    await writable.close();
+    lastBackupTime = new Date();
+    updateBackupStatus();
+  } catch (e) {
+    console.warn('Backup write failed:', e);
+    updateBackupStatus('error');
+  }
+}
+
+async function manualSync() {
+  if (!backupHandle) return connectBackupFile();
+  await writeToBackup(true);
+}
+
+function updateBackupStatus(state) {
+  const el = document.getElementById('backupStatus');
+  if (!el) return;
+  if (!window.showSaveFilePicker) {
+    el.innerHTML = `<span class="status-dot"></span><span>Auto-sync needs Chrome/Edge &middot; use Export for backups</span>`;
+    return;
+  }
+  if (!backupHandle) {
+    el.innerHTML = `<span class="status-dot"></span><span>No backup file connected.</span> <button onclick="connectBackupFile()">Connect backup file...</button>`;
+    return;
+  }
+  if (state === 'permission-needed') {
+    el.innerHTML = `<span class="status-dot"></span><span>Backup: <strong>${escapeHtml(backupHandle.name)}</strong> &middot; permission needed</span> <button onclick="manualSync()">Allow & sync now</button> <button onclick="disconnectBackup()">Disconnect</button>`;
+    return;
+  }
+  if (state === 'error') {
+    el.innerHTML = `<span class="status-dot"></span><span>Backup write failed for <strong>${escapeHtml(backupHandle.name)}</strong></span> <button onclick="manualSync()">Retry</button> <button onclick="disconnectBackup()">Disconnect</button>`;
+    return;
+  }
+  const when = lastBackupTime ? ` &middot; last sync ${lastBackupTime.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
+  el.innerHTML = `<span class="status-dot on"></span><span>Auto-sync on: <strong>${escapeHtml(backupHandle.name)}</strong>${when}</span> <button onclick="manualSync()">Sync now</button> <button onclick="disconnectBackup()">Disconnect</button>`;
+}
+
+async function initBackup() {
+  try {
+    const handle = await idbGet(HANDLE_KEY);
+    if (handle) backupHandle = handle;
+  } catch {}
+  updateBackupStatus();
+}
+
+/* ---------- Task board (in form) ---------- */
+
+function addTask() {
+  const input = document.getElementById('newTaskInput');
+  const text = input.value.trim();
+  if (!text) return;
+  currentTasks.push({ id: uid(), text, status: 'todo', pendingNote: '' });
+  input.value = '';
+  input.focus();
+  renderBoard();
+}
+
+function moveTask(id, status) {
+  const t = currentTasks.find(x => x.id === id);
+  if (!t) return;
+  t.status = status;
+  if (status !== 'pending') t.pendingNote = '';
+  renderBoard();
+}
+
+function editTaskText(id) {
+  const t = currentTasks.find(x => x.id === id);
+  if (!t) return;
+  const next = prompt('Edit task:', t.text);
+  if (next !== null && next.trim()) {
+    t.text = next.trim();
+    renderBoard();
+  }
+}
+
+function deleteTaskFromBoard(id) {
+  currentTasks = currentTasks.filter(x => x.id !== id);
+  renderBoard();
+}
+
+function updatePendingNote(id, value) {
+  const t = currentTasks.find(x => x.id === id);
+  if (t) t.pendingNote = value;
+}
+
+function taskItemHTML(t) {
+  let actions = '';
+  if (t.status === 'todo') {
+    actions = `
+      <button type="button" class="btn-done" onclick="moveTask('${t.id}','done')" title="Mark done">Done</button>
+      <button type="button" class="btn-pending" onclick="moveTask('${t.id}','pending')" title="Move to pending">Pending</button>
+    `;
+  } else if (t.status === 'done') {
+    actions = `
+      <button type="button" class="btn-todo" onclick="moveTask('${t.id}','todo')" title="Move back to to-do">To-do</button>
+      <button type="button" class="btn-pending" onclick="moveTask('${t.id}','pending')" title="Move to pending">Pending</button>
+    `;
+  } else {
+    actions = `
+      <button type="button" class="btn-done" onclick="moveTask('${t.id}','done')" title="Mark done">Done</button>
+      <button type="button" class="btn-todo" onclick="moveTask('${t.id}','todo')" title="Move back to to-do">To-do</button>
+    `;
+  }
+  const note = t.status === 'pending'
+    ? `<input type="text" class="pending-note" placeholder="What is pending? add a note..." value="${escapeHtml(t.pendingNote)}" oninput="updatePendingNote('${t.id}', this.value)" />`
+    : '';
+  return `
+    <div class="task-item">
+      <div class="task-item-row">
+        <span class="task-text ${t.status === 'done' ? 'done' : ''}" title="Click to edit" onclick="editTaskText('${t.id}')">${escapeHtml(t.text)}</span>
+        <span class="task-actions">
+          ${actions}
+          <button type="button" class="btn-danger" onclick="deleteTaskFromBoard('${t.id}')" title="Delete">✕</button>
+        </span>
+      </div>
+      ${note}
+    </div>
+  `;
+}
+
+function renderBoard() {
+  const groups = { todo: [], done: [], pending: [] };
+  currentTasks.forEach(t => { (groups[t.status] || groups.todo).push(t); });
+
+  const renderCol = (key, listId, countId, label) => {
+    document.getElementById(countId).textContent = groups[key].length;
+    const el = document.getElementById(listId);
+    if (groups[key].length === 0) {
+      el.innerHTML = `<div class="col-empty">${label}</div>`;
+    } else {
+      el.innerHTML = groups[key].map(taskItemHTML).join('');
+    }
+  };
+  renderCol('todo', 'listTodo', 'countTodo', 'No tasks yet. Add one above.');
+  renderCol('done', 'listDone', 'countDone', 'Mark tasks done as you finish them.');
+  renderCol('pending', 'listPending', 'countPending', 'Tasks you could not complete.');
+}
+
+/* ---------- Save / Edit entries ---------- */
+
+function saveEntry(e) {
+  e.preventDefault();
+  const id = document.getElementById('entryId').value || uid();
+  const entry = {
+    id,
+    date: document.getElementById('date').value,
+    checkin: document.getElementById('checkin').value,
+    checkout: document.getElementById('checkout').value,
+    notes: document.getElementById('notes').value,
+    tasks: currentTasks.map(t => ({ ...t })),
+  };
+  const entries = loadEntries();
+  const idx = entries.findIndex(x => x.id === id);
+  if (idx >= 0) entries[idx] = entry;
+  else entries.push(entry);
+  saveAll(entries);
+  resetForm();
+  render();
+  writeToBackup();
+}
+
+function resetForm() {
+  document.getElementById('entryId').value = '';
+  document.getElementById('date').value = todayStr();
+  document.getElementById('checkin').value = '';
+  document.getElementById('checkout').value = '';
+  document.getElementById('notes').value = '';
+  document.getElementById('newTaskInput').value = '';
+  currentTasks = [];
+  renderBoard();
+  updateTotalTime();
+  document.getElementById('formTitle').textContent = "Add Today's Entry";
+}
+
+function editEntry(id) {
+  const entry = loadEntries().find(x => x.id === id);
+  if (!entry) return;
+  document.getElementById('entryId').value = entry.id;
+  document.getElementById('date').value = entry.date || '';
+  document.getElementById('checkin').value = entry.checkin || '';
+  document.getElementById('checkout').value = entry.checkout || '';
+  document.getElementById('notes').value = entry.notes || '';
+  currentTasks = (entry.tasks || []).map(t => ({ ...t }));
+  renderBoard();
+  updateTotalTime();
+  document.getElementById('formTitle').textContent = `Edit Entry — ${formatDate(entry.date)}`;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  saveAll(loadEntries().filter(x => x.id !== id));
+  render();
+  writeToBackup();
+}
+
+/* ---------- Filter + render entries list ---------- */
+
+function clearFilters() {
+  document.getElementById('filterFrom').value = '';
+  document.getElementById('filterTo').value = '';
+  document.getElementById('filterText').value = '';
+  render();
+}
+
+function setToday() {
+  const t = todayStr();
+  document.getElementById('filterFrom').value = t;
+  document.getElementById('filterTo').value = t;
+  render();
+}
+
+function tasksByStatus(entry, status) {
+  return (entry.tasks || []).filter(t => t.status === status);
+}
+
+function render() {
+  const all = loadEntries();
+  const from = document.getElementById('filterFrom').value;
+  const to = document.getElementById('filterTo').value;
+  const text = document.getElementById('filterText').value.toLowerCase().trim();
+
+  let list = all.filter(e => {
+    if (from && e.date < from) return false;
+    if (to && e.date > to) return false;
+    if (text) {
+      const blob = ((e.tasks || []).map(t => t.text + ' ' + (t.pendingNote || '')).join(' ') + ' ' + (e.notes || '')).toLowerCase();
+      if (!blob.includes(text)) return false;
+    }
+    return true;
+  });
+  list.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+  updateStorageInfo();
+
+  document.getElementById('entryCount').textContent =
+    `${list.length} entr${list.length === 1 ? 'y' : 'ies'}${all.length !== list.length ? ` (of ${all.length})` : ''}`;
+
+  const summary = document.getElementById('summary');
+  if (list.length > 0) {
+    let todo = 0, done = 0, pending = 0, totalMins = 0, daysWithHours = 0;
+    list.forEach(e => {
+      todo += tasksByStatus(e, 'todo').length;
+      done += tasksByStatus(e, 'done').length;
+      pending += tasksByStatus(e, 'pending').length;
+      const m = computeMinutes(e.checkin, e.checkout);
+      if (m !== null) { totalMins += m; daysWithHours++; }
+    });
+    summary.style.display = 'flex';
+    summary.innerHTML = `
+      <div><strong>${done}</strong> completed</div>
+      <div><strong>${pending}</strong> pending</div>
+      ${todo > 0 ? `<div><strong>${todo}</strong> still to-do</div>` : ''}
+      ${daysWithHours > 0 ? `<div><strong>${formatDuration(totalMins)}</strong> total (${daysWithHours} day${daysWithHours === 1 ? '' : 's'})</div>` : ''}
+    `;
+  } else {
+    summary.style.display = 'none';
+  }
+
+  const container = document.getElementById('entries');
+  if (list.length === 0) {
+    container.innerHTML = `<div class="card empty">No entries yet. Add one above.</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(e => {
+    const todoTasks = tasksByStatus(e, 'todo');
+    const doneTasks = tasksByStatus(e, 'done');
+    const pendingTasks = tasksByStatus(e, 'pending');
+    const mins = computeMinutes(e.checkin, e.checkout);
+
+    const section = (title, items, withNotes = false) => {
+      if (items.length === 0) return '';
+      return `
+        <div class="task-section">
+          <h4>${title}</h4>
+          <ul class="task-list">
+            ${items.map(t => `<li>${escapeHtml(t.text)}${withNotes && t.pendingNote ? `<span class="note">— ${escapeHtml(t.pendingNote)}</span>` : ''}</li>`).join('')}
+          </ul>
+        </div>`;
+    };
+
+    return `
+      <div class="entry">
+        <div class="entry-head">
+          <div>
+            <span class="entry-date">${escapeHtml(formatDate(e.date))}</span>
+            ${doneTasks.length > 0 ? `<span class="badge badge-done">${doneTasks.length} done</span>` : ''}
+            ${pendingTasks.length > 0 ? `<span class="badge badge-pending">${pendingTasks.length} pending</span>` : ''}
+            ${todoTasks.length > 0 ? `<span class="badge badge-todo">${todoTasks.length} to-do</span>` : ''}
+          </div>
+          <div class="entry-times">
+            ${formatTime(e.checkin)} → ${formatTime(e.checkout)}
+            ${mins !== null ? ` <span class="badge badge-total">Total: ${formatDuration(mins)}</span>` : ''}
+          </div>
+        </div>
+        ${section('Completed', doneTasks)}
+        ${section('Pending', pendingTasks, true)}
+        ${section('Still to-do', todoTasks)}
+        ${e.notes ? `
+          <div class="task-section">
+            <h4>Notes</h4>
+            <div style="font-size:14px">${escapeHtml(e.notes)}</div>
+          </div>` : ''}
+        <div class="entry-actions no-print">
+          <button onclick="editEntry('${e.id}')">Edit</button>
+          <button class="btn-danger" onclick="deleteEntry('${e.id}')">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ---------- Import / Export ---------- */
+
+function exportData() {
+  const data = JSON.stringify(loadEntries(), null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `work-tracker-${todayStr()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!Array.isArray(data)) throw new Error('Invalid file');
+      if (!confirm(`Import ${data.length} entries? This will merge with existing data.`)) return;
+      const existing = loadEntries();
+      const byId = new Map(existing.map(x => [x.id, x]));
+      data.map(migrateEntry).forEach(x => { if (x.id) byId.set(x.id, x); });
+      saveAll(Array.from(byId.values()));
+      render();
+      writeToBackup();
+      alert('Import complete.');
+    } catch (err) {
+      alert('Failed to import: ' + err.message);
+    }
+    ev.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById('date').value = todayStr();
+renderBoard();
+render();
+initBackup();
+</script>
+</body>
+</html>
